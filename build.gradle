@@ -1,0 +1,56 @@
+plugins {
+    id 'java'
+    id 'application'
+    // Trixnity is a Kotlin/coroutines SDK; the Kotlin plugin compiles src/main/kotlin
+    // alongside the existing Java sources in the same module.
+    id 'org.jetbrains.kotlin.jvm' version '2.1.21'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Trixnity Matrix SDK — lower-level Client-Server API client (login/sync/send,
+    // no database/store required). Pulls in Ktor and kotlinx.serialization transitively.
+    implementation 'net.folivo:trixnity-clientserverapi-client:4.16.8'
+    // Ktor HTTP engine used by Trixnity on the JVM.
+    implementation 'io.ktor:ktor-client-java:3.1.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2'
+
+    // Logging: Trixnity logs via kotlin-logging/SLF4J (transitive); Logback is the backend.
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.18'
+
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// Kotlin 2.1.x tops out at JVM 23 bytecode, so pin Java to the same target to keep
+// the Kotlin and Java compile tasks consistent (the JDK 25 toolchain still runs them).
+tasks.withType(JavaCompile).configureEach {
+    options.release = 23
+}
+tasks.named('compileKotlin') {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_23
+    }
+}
+
+application {
+    // Kotlin top-level main() in Main.kt compiles to org.example.MainKt
+    mainClass = 'org.example.MainKt'
+}
+
+test {
+    useJUnitPlatform()
+}
